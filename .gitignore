@@ -3,6 +3,7 @@ sessions/
 sessions_*/
 sessions_table/
 advise_out.txt
+saves/
 .env
 __pycache__/
 *.egg-info/
