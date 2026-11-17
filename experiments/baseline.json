@@ -1,0 +1,20 @@
+{
+  "name": "baseline",
+  "description": "随机代理与固定顺序启发式的对照",
+  "control": "random",
+  "game": "birmingham",
+  "on_error": "record",
+  "games": 2,
+  "seed": 1,
+  "seat_rotation": "cycle",
+  "concurrency": 1,
+  "log_level": "info",
+  "timeout_seconds": 30,
+  "max_steps": 400,
+  "agents": [
+    {"name": "random", "params": {"seed": 100}},
+    {"name": "random", "params": {"seed": 200}},
+    {"name": "heuristic", "params": {}},
+    {"name": "heuristic", "params": {}}
+  ]
+}

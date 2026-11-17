@@ -18,6 +18,7 @@ from birmingham.data import (
     IRON_EMPTY,
     IRON_PRICES,
     LINKS,
+    LINK_LIMIT,
     LOAN_MONEY,
     MERCHANT_CITIES,
     MERCHANT_TILES_4P,
@@ -96,11 +97,14 @@ def new_game(names: list[str], seed: int = 1) -> dict:
         "wild_location": WILD_COUNT,
         "wild_industry": WILD_COUNT,
         "deck": deck,
+        "debtors": [],
         "log": [],
     }
 
 
 def current_seat(state: dict) -> str:
+    if state.get("debtors"):
+        return state["debtors"][0]
     return state["turn_order"][state["turn_index"]]
 
 
@@ -151,12 +155,20 @@ def player_view(state: dict, seat: str) -> dict:
         "deck": len(state["deck"]),
         "wild_location": state["wild_location"],
         "wild_industry": state["wild_industry"],
+        "debtors": list(state.get("debtors") or []),
     }
 
 
 def _play(state: dict, seat: str, action: dict) -> None:
     player = state["players"][seat]
     kind = action["type"]
+    if state.get("debtors"):
+        if kind != "liquidate":
+            raise Illegal("先拆产业抵负收入")
+        _liquidate(state, seat, action["tile_ids"])
+        return
+    if kind == "liquidate":
+        raise Illegal("现在不用拆产业")
     if kind == "build":
         _build(state, player, action)
     elif kind == "network":
@@ -569,6 +581,10 @@ def _overbuild_slots(state: dict, player: dict, location: str, industry: str) ->
         if tile["owner"] == seat:
             found.append(index)
             continue
+        if state["era"] == "canal" and any(
+            item["owner"] == seat and item["location"] == location for item in state["tiles"].values()
+        ):
+            continue
         if industry not in {"coal", "iron"}:
             continue
         if _resource_anywhere(state, industry):
@@ -665,6 +681,10 @@ def _network(state: dict, player: dict, action: dict) -> None:
         raise Illegal("铁路时代可以放一条或两条铁路")
     if len(set(links)) != len(links):
         raise Illegal("同一条线路不能放两次")
+    seat = _seat_of(state, player)
+    owned = sum(1 for owner in state["links"].values() if owner == seat)
+    if owned + len(links) > LINK_LIMIT:
+        raise Illegal("场上的连接不能超过14条")
     _discard(state, player, action["card_type"])
     cost = CANAL_COST if state["era"] == "canal" else RAIL_COST if len(links) == 1 else RAIL_DOUBLE_COST
     _spend(player, cost)
@@ -803,6 +823,12 @@ def _refill(state: dict, player: dict) -> None:
 
 def _end_round(state: dict) -> None:
     _pay_income(state)
+    if state["debtors"]:
+        return
+    _open_next_round(state)
+
+
+def _open_next_round(state: dict) -> None:
     state["turn_order"] = _next_order(state)
     for player in state["players"].values():
         player["spent"] = 0
@@ -827,6 +853,7 @@ def _next_order(state: dict) -> list[str]:
 
 
 def _pay_income(state: dict) -> None:
+    debtors = []
     for seat in state["turn_order"]:
         player = state["players"][seat]
         level = income_level(player["income_space"])
@@ -834,22 +861,40 @@ def _pay_income(state: dict) -> None:
             player["money"] += level
             continue
         owe = -level
-        while player["money"] < owe:
-            tile = _shortfall_tile(state, seat)
-            if tile is None:
-                player["vp"] = max(0, player["vp"] - (owe - player["money"]))
-                player["money"] = 0
-                break
-            player["money"] += tile["cost"] // 2
-            del state["tiles"][tile["id"]]
+        if player["money"] >= owe:
+            player["money"] -= owe
+            continue
+        if not any(tile["owner"] == seat for tile in state["tiles"].values()):
+            player["vp"] = max(0, player["vp"] - (owe - player["money"]))
+            player["money"] = 0
+            continue
+        debtors.append(seat)
+    state["debtors"] = debtors
 
 
-def _shortfall_tile(state: dict, seat: str) -> dict | None:
-    owned = [tile for tile in state["tiles"].values() if tile["owner"] == seat]
-    if not owned:
-        return None
-    owned.sort(key=lambda tile: (-(tile["cost"] // 2), tile["id"]))
-    return owned[0]
+def _liquidate(state: dict, seat: str, tile_ids: list[str]) -> None:
+    if not state["debtors"] or state["debtors"][0] != seat:
+        raise Illegal("现在不用拆产业")
+    player = state["players"][seat]
+    owe = -income_level(player["income_space"])
+    owned = {tile["id"]: tile for tile in state["tiles"].values() if tile["owner"] == seat}
+    if len(tile_ids) != len(set(tile_ids)) or any(tile_id not in owned for tile_id in tile_ids):
+        raise Illegal("不能拆这块产业")
+    gain = sum(owned[tile_id]["cost"] // 2 for tile_id in tile_ids)
+    covers = player["money"] + gain >= owe
+    if not covers and set(tile_ids) != set(owned):
+        raise Illegal("这些产业不够抵负收入")
+    for tile_id in tile_ids:
+        del state["tiles"][tile_id]
+    player["money"] += gain
+    if player["money"] >= owe:
+        player["money"] -= owe
+    else:
+        player["vp"] = max(0, player["vp"] - (owe - player["money"]))
+        player["money"] = 0
+    state["debtors"].pop(0)
+    if not state["debtors"]:
+        _open_next_round(state)
 
 
 def _score_era(state: dict) -> None:

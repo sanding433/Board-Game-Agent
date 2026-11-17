@@ -82,25 +82,25 @@ def fresh_mat() -> dict[str, list[dict]]:
 
 # industry icons on each slot, index 0 is slot /0
 SLOTS: dict[str, list[tuple[str, ...]]] = {
-    "贝尔珀": [("cotton", "manufactured_goods"), ("coal",), ("pottery",)],
+    "贝柏": [("cotton", "manufactured_goods"), ("coal",), ("pottery",)],
     "德比": [("cotton", "brewery"), ("cotton", "manufactured_goods"), ("iron",)],
     "利克": [("cotton", "manufactured_goods"), ("cotton", "coal")],
     "斯托克": [("cotton", "manufactured_goods"), ("pottery", "iron"), ("manufactured_goods",)],
-    "斯通": [("cotton", "brewery"), ("manufactured_goods", "coal")],
-    "厄特克西特": [("manufactured_goods", "brewery"), ("cotton", "brewery")],
-    "斯塔福德": [("manufactured_goods", "brewery"), ("pottery",)],
-    "伯顿": [("manufactured_goods", "coal"), ("brewery",)],
+    "斯东": [("cotton", "brewery"), ("manufactured_goods", "coal")],
+    "伍拓希特尔": [("manufactured_goods", "brewery"), ("cotton", "brewery")],
+    "史丹佛": [("manufactured_goods", "brewery"), ("pottery",)],
+    "特伦河畔伯顿": [("manufactured_goods", "coal"), ("brewery",)],
     "坎诺克": [("manufactured_goods", "coal"), ("coal",)],
-    "塔姆沃思": [("cotton", "coal"), ("cotton", "coal")],
+    "谭沃思": [("cotton", "coal"), ("cotton", "coal")],
     "沃尔索尔": [("iron", "manufactured_goods"), ("manufactured_goods", "brewery")],
     "伍尔弗汉普顿": [("manufactured_goods",), ("manufactured_goods", "coal")],
-    "科尔布鲁克戴尔": [("iron", "brewery"), ("iron",), ("coal",)],
+    "柯尔布鲁德尔": [("iron", "brewery"), ("iron",), ("coal",)],
     "达德利": [("coal",), ("iron",)],
     "基德明斯特": [("cotton", "coal"), ("cotton",)],
     "伍斯特": [("cotton",), ("cotton",)],
     "伯明翰": [("cotton", "manufactured_goods"), ("manufactured_goods",), ("iron",), ("manufactured_goods",)],
     "考文垂": [("pottery",), ("manufactured_goods", "coal"), ("iron", "manufactured_goods")],
-    "纽尼顿": [("manufactured_goods", "brewery"), ("cotton", "coal")],
+    "纳尼顿": [("manufactured_goods", "brewery"), ("cotton", "coal")],
     "雷迪奇": [("manufactured_goods", "coal"), ("iron",)],
     "坎诺克农场": [("brewery",)],
     "基德明斯特农场": [("brewery",)],
@@ -111,49 +111,49 @@ FARMS = ("坎诺克农场", "基德明斯特农场")
 
 # (a, b, canal, rail, farm touched by this one link)
 _LINKS = [
-    ("贝尔珀", "德比", True, True, None),
-    ("贝尔珀", "利克", False, True, None),
+    ("贝柏", "德比", True, True, None),
+    ("贝柏", "利克", False, True, None),
     ("伯明翰", "考文垂", True, True, None),
     ("伯明翰", "达德利", True, True, None),
-    ("伯明翰", "纽尼顿", False, True, None),
+    ("伯明翰", "纳尼顿", False, True, None),
     ("伯明翰", "牛津", True, True, None),
     ("伯明翰", "雷迪奇", False, True, None),
-    ("伯明翰", "塔姆沃思", True, True, None),
+    ("伯明翰", "谭沃思", True, True, None),
     ("伯明翰", "沃尔索尔", True, True, None),
     ("伯明翰", "伍斯特", True, True, None),
-    ("伯顿", "坎诺克", False, True, None),
-    ("伯顿", "德比", True, True, None),
-    ("伯顿", "斯通", True, True, None),
-    ("伯顿", "塔姆沃思", True, True, None),
-    ("伯顿", "沃尔索尔", True, False, None),
-    ("坎诺克", "斯塔福德", True, True, None),
+    ("特伦河畔伯顿", "坎诺克", False, True, None),
+    ("特伦河畔伯顿", "德比", True, True, None),
+    ("特伦河畔伯顿", "斯东", True, True, None),
+    ("特伦河畔伯顿", "谭沃思", True, True, None),
+    ("特伦河畔伯顿", "沃尔索尔", True, False, None),
+    ("坎诺克", "史丹佛", True, True, None),
     ("坎诺克", "坎诺克农场", True, True, None),
     ("坎诺克", "沃尔索尔", True, True, None),
     ("坎诺克", "伍尔弗汉普顿", True, True, None),
-    ("科尔布鲁克戴尔", "基德明斯特", True, True, None),
-    ("科尔布鲁克戴尔", "什鲁斯伯里", True, True, None),
-    ("科尔布鲁克戴尔", "伍尔弗汉普顿", True, True, None),
-    ("考文垂", "纽尼顿", False, True, None),
+    ("柯尔布鲁德尔", "基德明斯特", True, True, None),
+    ("柯尔布鲁德尔", "舒兹伯利", True, True, None),
+    ("柯尔布鲁德尔", "伍尔弗汉普顿", True, True, None),
+    ("考文垂", "纳尼顿", False, True, None),
     ("德比", "诺丁汉", True, True, None),
-    ("德比", "厄特克西特", False, True, None),
+    ("德比", "伍拓希特尔", False, True, None),
     ("达德利", "基德明斯特", True, True, None),
     ("达德利", "伍尔弗汉普顿", True, True, None),
     ("格洛斯特", "雷迪奇", True, True, None),
     ("格洛斯特", "伍斯特", True, True, None),
     ("基德明斯特", "伍斯特", True, True, "基德明斯特农场"),
     ("利克", "斯托克", True, True, None),
-    ("纽尼顿", "塔姆沃思", True, True, None),
+    ("纳尼顿", "谭沃思", True, True, None),
     ("雷迪奇", "牛津", True, True, None),
-    ("斯塔福德", "斯通", True, True, None),
-    ("斯托克", "斯通", True, True, None),
+    ("史丹佛", "斯东", True, True, None),
+    ("斯托克", "斯东", True, True, None),
     ("斯托克", "沃灵顿", True, True, None),
-    ("斯通", "厄特克西特", False, True, None),
-    ("塔姆沃思", "沃尔索尔", False, True, None),
+    ("斯东", "伍拓希特尔", False, True, None),
+    ("谭沃思", "沃尔索尔", False, True, None),
     ("沃尔索尔", "伍尔弗汉普顿", True, True, None),
 ]
 
 MERCHANT_CITIES = {
-    "什鲁斯伯里": {"spaces": 1, "bonus": "vp", "amount": 4},
+    "舒兹伯利": {"spaces": 1, "bonus": "vp", "amount": 4},
     "格洛斯特": {"spaces": 2, "bonus": "develop", "amount": 1},
     "牛津": {"spaces": 2, "bonus": "income", "amount": 2},
     "沃灵顿": {"spaces": 2, "bonus": "money", "amount": 5},
@@ -163,7 +163,7 @@ MERCHANT_CITIES = {
 MERCHANT_TILES_4P = [
     "blank",
     "blank",
-    "any",
+    "blank",
     "any",
     "cotton",
     "cotton",
@@ -173,25 +173,25 @@ MERCHANT_TILES_4P = [
 ]
 
 LOCATION_CARDS_4P = {
-    "贝尔珀": 2,
+    "贝柏": 2,
     "德比": 3,
     "利克": 2,
     "斯托克": 3,
-    "斯通": 2,
-    "厄特克西特": 2,
-    "斯塔福德": 2,
-    "伯顿": 2,
+    "斯东": 2,
+    "伍拓希特尔": 2,
+    "史丹佛": 2,
+    "特伦河畔伯顿": 2,
     "坎诺克": 2,
-    "塔姆沃思": 1,
+    "谭沃思": 1,
     "沃尔索尔": 1,
-    "科尔布鲁克戴尔": 3,
+    "柯尔布鲁德尔": 3,
     "达德利": 2,
     "基德明斯特": 2,
     "伍尔弗汉普顿": 2,
     "伍斯特": 2,
     "伯明翰": 3,
     "考文垂": 3,
-    "纽尼顿": 1,
+    "纳尼顿": 1,
     "雷迪奇": 1,
 }
 
@@ -208,6 +208,7 @@ IRON_PRICES = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]
 COAL_EMPTY = 8
 IRON_EMPTY = 6
 
+LINK_LIMIT = 14
 CANAL_COST = 3
 RAIL_COST = 5
 RAIL_DOUBLE_COST = 15
@@ -241,6 +242,18 @@ for a, b, canal, rail, farm in _LINKS:
 
 def endpoints(link: str) -> tuple[str, str]:
     return LINKS[link]["a"], LINKS[link]["b"]
+
+
+def income_place(space: int) -> tuple[int, int, int]:
+    """Income level, 1-based cell inside that level, and how many cells the level has."""
+    level = income_level(space)
+    if level <= 0:
+        return level, 1, 1
+    if level >= 30:
+        return level, space - 96, 3
+    previous = income_space_for_level(level - 1)
+    width = income_space_for_level(level) - previous
+    return level, space - previous, width
 
 
 def income_level(space: int) -> int:

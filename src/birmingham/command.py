@@ -90,6 +90,11 @@ def parse_command(data: object) -> dict:
         if not isinstance(cards, list) or len(cards) != 3 or not all(is_card(c) for c in cards):
             raise Illegal("card_types 必须是三张牌")
         parsed["card_types"] = list(cards)
+    elif kind == "liquidate":
+        tile_ids = _need(action, "tile_ids")
+        if not isinstance(tile_ids, list) or not tile_ids or not all(isinstance(item, str) for item in tile_ids):
+            raise Illegal("tile_ids 需要产业编号")
+        parsed["tile_ids"] = list(tile_ids)
     elif kind != "build":
         card = _need(action, "card_type")
         if not is_card(card):
@@ -186,4 +191,5 @@ _ALLOWED = {
     "loan": {"type", "card_type"},
     "scout": {"type", "card_types"},
     "pass": {"type", "card_type"},
+    "liquidate": {"type", "tile_ids"},
 }

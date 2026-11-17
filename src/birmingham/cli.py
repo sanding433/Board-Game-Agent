@@ -116,7 +116,7 @@ _GOODS = {
     "blank": "空白",
     "any": "任意货物",
     "cotton": "棉",
-    "manufactured_goods": "制造",
+    "manufactured_goods": "箱",
     "pottery": "陶",
 }
 

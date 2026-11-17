@@ -10,13 +10,13 @@
 
 编号：
 
-- `card_type`：卡牌类型，即牌面上印的内容。`location:伯明翰` 是地点牌，`industry:coal` 是产业牌，`industry:cotton/manufactured_goods` 是棉纺厂或制造商牌，`wild-location` 是百搭地点牌，`wild-industry` 是百搭产业牌。相同牌面是同一种类型。
-- `location_id`：地点。`贝尔珀`、`伯明翰`、`伯顿`、`达德利`、`德比`、`厄特克西特`、`基德明斯特`、`坎诺克`、`考文垂`、`科尔布鲁克戴尔`、`雷迪奇`、`利克`、`纽尼顿`、`斯塔福德`、`斯通`、`斯托克`、`塔姆沃思`、`沃尔索尔`、`伍尔弗汉普顿`、`伍斯特`、`坎诺克农场`、`基德明斯特农场`。
+- `card_type`：卡牌类型，即牌面上印的内容。`location:伯明翰` 是地点牌，`industry:coal` 是产业牌，`industry:cotton/manufactured_goods` 是棉花或箱牌，`wild-location` 是百搭地点牌，`wild-industry` 是百搭产业牌。相同牌面是同一种类型。
+- `location_id`：地点。`贝柏`、`伯明翰`、`特伦河畔伯顿`、`达德利`、`德比`、`伍拓希特尔`、`基德明斯特`、`坎诺克`、`考文垂`、`柯尔布鲁德尔`、`雷迪奇`、`利克`、`纳尼顿`、`史丹佛`、`斯东`、`斯托克`、`谭沃思`、`沃尔索尔`、`伍尔弗汉普顿`、`伍斯特`、`坎诺克农场`、`基德明斯特农场`。
 - `slot`：该地点上的格子序号，从 0 起。
 - `link_id`：一条线路。`canal:伯明翰--达德利` 或 `rail:伯明翰--达德利`。两端地名按编码顺序排列。
 - `tile_id`：棋盘上的一块产业。`tile-1`。
-- `merchant_id`：商人格。`格洛斯特/0` 这种「城市/序号」。城市为 `格洛斯特`、`诺丁汉`、`牛津`、`什鲁斯伯里`、`沃灵顿`。
-- `industry`：产业种类。`coal` 煤、`iron` 铁、`brewery` 啤酒厂、`cotton` 棉纺厂、`manufactured_goods` 制造商、`pottery` 陶器。
+- `merchant_id`：商人格。`格洛斯特/0` 这种「城市/序号」。城市为 `格洛斯特`、`诺丁汉`、`牛津`、`舒兹伯利`、`沃灵顿`。
+- `industry`：产业种类。`coal` 煤、`iron` 铁、`brewery` 啤酒厂、`cotton` 棉花、`manufactured_goods` 箱、`pottery` 陶器。
 
 ## Build
 
@@ -56,7 +56,7 @@
 
 - `type`：连接。
 - `card_type`：打出的卡牌类型。
-- `links`：放下的线路，按顺序。
+- `links`：放下的线路，按顺序。每人场上同时存在的连接不能超过 14 条。
 - `coal_ties`：选中的煤矿。
 - `link`：`links` 里的第几条，从 0 起。
 - `tile_id`：选中的那座煤矿，或啤酒所在的啤酒厂。
@@ -68,7 +68,7 @@
 ```json
 {
   "type": "develop",
-  "card_type": "location:斯塔福德",
+  "card_type": "location:史丹佛",
   "industries": ["coal", "iron"],
   "iron": ["tile-4", "tile-9"]
 }
@@ -121,11 +121,22 @@
 ## Scout
 
 ```json
-{ "type": "scout", "card_types": ["industry:coal", "industry:coal", "location:斯塔福德"] }
+{ "type": "scout", "card_types": ["industry:coal", "industry:coal", "location:史丹佛"] }
 ```
 
 - `type`：侦查。
 - `card_types`：弃掉的三张牌的类型。
+
+## Liquidate
+
+回合结束时付不起负收入，并且场上还有自己的产业，引擎不会代选。轮到该玩家提交：
+
+```json
+{ "type": "liquidate", "tile_ids": ["tile-2"] }
+```
+
+- `type`：抵债。
+- `tile_ids`：拆掉的产业。半价（向下取整）加上手头的钱必须够付；不够时只能把该玩家的产业全部拆掉，差额再扣胜利分。
 
 ## Pass
 

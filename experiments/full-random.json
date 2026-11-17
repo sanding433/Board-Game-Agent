@@ -1,0 +1,20 @@
+{
+  "name": "full-random",
+  "description": "四个随机代理下完一局",
+  "control": "random",
+  "game": "birmingham",
+  "games": 1,
+  "seed": 2,
+  "seat_rotation": "fixed",
+  "concurrency": 1,
+  "log_level": "info",
+  "on_error": "record",
+  "timeout_seconds": 30,
+  "max_steps": 800,
+  "agents": [
+    {"name": "random", "params": {"seed": 100}},
+    {"name": "random", "params": {"seed": 200}},
+    {"name": "random", "params": {"seed": 300}},
+    {"name": "random", "params": {"seed": 400}}
+  ]
+}

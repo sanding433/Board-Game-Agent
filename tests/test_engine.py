@@ -4,8 +4,8 @@ import pytest
 
 from birmingham.cli import format_market, repl
 from birmingham.command import Illegal, parse_command
-from birmingham.data import LINKS, deck_4p, income_level, link_id
-from birmingham.engine import apply, current_seat, new_game
+from birmingham.data import LINKS, deck_4p, income_level, income_place, link_id
+from birmingham.engine import _candidate_slots, apply, current_seat, new_game
 
 
 def test_deck_has_64_cards():
@@ -42,6 +42,14 @@ def test_parse_rejects_seat():
         parse_command({"seat": "p0", "type": "pass", "card_type": "location:德比"})
 
 
+def test_income_track_reports_the_cell_inside_the_level():
+    assert income_place(10) == (0, 1, 1)
+    assert income_place(9) == (-1, 1, 1)
+    assert income_place(11) == (1, 1, 2)
+    assert income_place(12) == (1, 2, 2)
+    assert income_place(31) == (11, 1, 3)
+
+
 def test_new_game_deals_four_players():
     state = new_game(["甲", "乙", "丙", "丁"], seed=1)
     assert len(state["deck"]) == 28
@@ -52,6 +60,13 @@ def test_new_game_deals_four_players():
     assert state["era"] == "canal"
     assert state["actions_left"] == 1
     assert len(state["merchants"]) == 9
+    goods = [space["goods"] for space in state["merchants"]]
+    assert goods.count("blank") == 3
+    assert goods.count("any") == 1
+    assert goods.count("cotton") == 2
+    assert goods.count("manufactured_goods") == 2
+    assert goods.count("pottery") == 1
+    assert sum(space["beer"] == 0 for space in state["merchants"]) == 3
 
 
 def test_loan_pays_thirty_and_drops_three_income_levels():
@@ -63,6 +78,129 @@ def test_loan_pays_thirty_and_drops_three_income_levels():
     assert player["money"] == 47
     assert income_level(player["income_space"]) == -3
     assert card not in player["hand"]
+
+
+def test_affordable_negative_income_is_deducted_at_round_end():
+    state = new_game(["甲", "乙", "丙", "丁"], seed=1)
+    seat = current_seat(state)
+    others = [item for item in ("p0", "p1", "p2", "p3") if item != seat]
+    state["turn_order"] = others + [seat]
+    state["turn_index"] = 3
+    state["round"] = 2
+    state["actions_left"] = 1
+    player = state["players"][seat]
+    player["income_space"] = 9
+    player["money"] = 10
+    state["players"][others[0]]["income_space"] = 16
+    state["players"][others[0]]["money"] = 0
+    card = player["hand"][0]
+    nxt = apply(state, {"type": "pass", "card_type": card})
+    assert nxt["round"] == 3
+    assert nxt["players"][seat]["money"] == 9
+    assert nxt["players"][others[0]]["money"] == 3
+
+
+def test_player_chooses_which_industry_covers_unpaid_income():
+    state = new_game(["甲", "乙", "丙", "丁"], seed=1)
+    seat = current_seat(state)
+    others = [item for item in ("p0", "p1", "p2", "p3") if item != seat]
+    state["turn_order"] = others + [seat]
+    state["turn_index"] = 3
+    state["round"] = 2
+    state["actions_left"] = 1
+    player = state["players"][seat]
+    player["income_space"] = 9
+    player["money"] = 0
+    state["tiles"] = {
+        "tile-1": _tile("tile-1", seat, 5),
+        "tile-2": _tile("tile-2", seat, 8),
+    }
+    card = player["hand"][0]
+    owed = apply(state, {"type": "pass", "card_type": card})
+    assert owed["round"] == 2
+    assert owed["debtors"] == [seat]
+    with pytest.raises(Illegal):
+        apply(owed, {"type": "liquidate", "tile_ids": ["tile-9"]})
+    nxt = apply(owed, {"type": "liquidate", "tile_ids": ["tile-2"]})
+    assert "tile-2" not in nxt["tiles"]
+    assert "tile-1" in nxt["tiles"]
+    assert nxt["players"][seat]["money"] == 3
+    assert nxt["round"] == 3
+    assert nxt["debtors"] == []
+
+
+def test_canal_player_cannot_overbuild_an_opponent_in_their_own_city():
+    state = new_game(["甲", "乙", "丙", "丁"], seed=1)
+    state["players"]["p0"]["mat"]["iron"].pop(0)
+    state["iron_market"] = [False] * len(state["iron_market"])
+    state["tiles"] = {
+        "tile-9": _tile("tile-9", "p1", 5, industry="iron", level=1, location="伯明翰", slot=2),
+        "tile-8": _tile("tile-8", "p0", 12, industry="cotton", level=1, location="伯明翰", slot=0),
+    }
+    assert 2 not in _candidate_slots(state, state["players"]["p0"], "伯明翰", "iron")
+    del state["tiles"]["tile-8"]
+    assert 2 in _candidate_slots(state, state["players"]["p0"], "伯明翰", "iron")
+    state["tiles"]["tile-9"]["owner"] = "p0"
+    state["tiles"]["tile-8"] = _tile("tile-8", "p0", 12, industry="cotton", level=1, location="伯明翰", slot=0)
+    assert 2 in _candidate_slots(state, state["players"]["p0"], "伯明翰", "iron")
+
+
+def _tile(tile_id, owner, cost, industry="coal", level=1, location="达德利", slot=0):
+    return {
+        "id": tile_id,
+        "owner": owner,
+        "industry": industry,
+        "level": level,
+        "location": location,
+        "slot": slot,
+        "cubes": 0,
+        "flipped": True,
+        "vp": 1,
+        "income": 1,
+        "link": 1,
+        "cost": cost,
+    }
+
+
+def test_a_player_cannot_keep_more_than_14_links_on_the_board():
+    state = new_game(["甲", "乙", "丙", "丁"], seed=1)
+    seat = current_seat(state)
+    owned, extra = _connected_canals(14)
+    state["links"] = {link: seat for link in owned}
+    card = state["players"][seat]["hand"][0]
+    command = {"type": "network", "card_type": card, "links": [extra]}
+    with pytest.raises(Illegal, match="14"):
+        apply(state, command)
+    del state["links"][owned[-1]]
+    nxt = apply(state, command)
+    assert sum(1 for owner in nxt["links"].values() if owner == seat) == 14
+
+
+def _connected_canals(count: int) -> tuple[list[str], str]:
+    canals = [link for link, info in LINKS.items() if info["era"] == "canal"]
+    start = next(link for link in canals if "伯明翰" in link)
+    chosen = [start]
+    while len(chosen) < count:
+        places = set()
+        for link in chosen:
+            places.add(LINKS[link]["a"])
+            places.add(LINKS[link]["b"])
+        nxt = next(
+            link
+            for link in canals
+            if link not in chosen and (LINKS[link]["a"] in places or LINKS[link]["b"] in places)
+        )
+        chosen.append(nxt)
+    places = set()
+    for link in chosen:
+        places.add(LINKS[link]["a"])
+        places.add(LINKS[link]["b"])
+    extra = next(
+        link
+        for link in canals
+        if link not in chosen and (LINKS[link]["a"] in places or LINKS[link]["b"] in places)
+    )
+    return chosen, extra
 
 
 def test_loan_cannot_drop_below_minus_ten():
@@ -195,6 +333,6 @@ def test_market_lists_prices_and_merchants():
     assert "£8" in text
     assert "铁市场" in text
     assert "£6" in text
-    assert "什鲁斯伯里/0" in text
+    assert "舒兹伯利/0" in text
     assert "格洛斯特/0" in text
     assert "格洛斯特/1" in text

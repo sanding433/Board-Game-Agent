@@ -1,0 +1,20 @@
+{
+  "name": "full-heuristic",
+  "description": "四个固定顺序启发式下完一局，用来确认能自然终局",
+  "control": "heuristic",
+  "game": "birmingham",
+  "games": 1,
+  "seed": 2,
+  "seat_rotation": "fixed",
+  "concurrency": 1,
+  "log_level": "info",
+  "on_error": "record",
+  "timeout_seconds": 30,
+  "max_steps": 800,
+  "agents": [
+    {"name": "heuristic"},
+    {"name": "heuristic"},
+    {"name": "heuristic"},
+    {"name": "heuristic"}
+  ]
+}
