@@ -87,7 +87,13 @@ else
   install_cuda_torch
 fi
 
-"$PY" -m pip install -e ".[train]" --upgrade-strategy only-if-needed
+# The machine image often points pip only at the PyTorch wheel index, which does not
+# contain the rest of the project. Install those from PyPI and keep the CUDA torch.
+pypi_index="${PYPI_INDEX:-https://pypi.org/simple}"
+if ! "$PY" -m pip install -e ".[train]" --upgrade-strategy only-if-needed --index-url "$pypi_index"; then
+  echo "官方 PyPI 没有装上依赖，改用清华镜像。"
+  "$PY" -m pip install -e ".[train]" --upgrade-strategy only-if-needed --index-url https://pypi.tuna.tsinghua.edu.cn/simple
+fi
 
 if ! cuda_ready; then
   echo "安装项目依赖后 PyTorch 看不到 CUDA，正在按驱动版本重装。"
