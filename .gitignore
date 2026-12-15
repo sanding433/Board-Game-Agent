@@ -5,6 +5,7 @@ sessions_table/
 advise_out.txt
 saves/
 experiments/runs/
+train/runs/
 .env
 __pycache__/
 *.egg-info/

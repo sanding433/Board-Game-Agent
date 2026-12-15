@@ -46,6 +46,37 @@ py -3.12 -m experiment report experiments\runs\baseline
 
 完成不足 20 局时不写置信区间。配置和续跑见 `docs/experiment.md`。
 
+## 训练
+
+自我对弈学的是当前座位的策略和终局名次，只读 `player_view` 和合法指令。本机没有 GPU 时先把这条链路跑通：
+
+```powershell
+py -3.12 -m pip install -e ".[train]"
+py -3.12 -m train smoke
+```
+
+`train smoke` 用 CPU 下一局、更新几次，并把检查点写到 `train/runs/smoke/checkpoint.pt`。这个目录不进入 Git。
+
+租到带 NVIDIA 驱动的 Linux 机器后，在仓库根目录执行：
+
+```bash
+bash scripts/deploy_train.sh
+```
+
+脚本沿用当前环境里已经装好的 CUDA 版 PyTorch。没有的话，按 `nvidia-smi` 报告的 CUDA 版本安装，再用 GPU 试跑一局。试跑结果在 `train/runs/deploy-smoke/`，不进入 Git。驱动版本对不上安装包时，先设置 `TORCH_CUDA`（例如 `cu124`）再运行。确认环境后开始训练：
+
+```bash
+python3 -m train run --device auto --games 8 --iterations 5 --out train/runs/run
+```
+
+`--device auto` 有 CUDA 就用 GPU。训完可以让检查点坐 p0，对其余三个启发式评估：
+
+```powershell
+py -3.12 -m train run --device auto --eval 2 --games 4 --iterations 1
+```
+
+检查点也可以放进实验配置，`name` 为 `net`，`params.checkpoint` 指向该文件。规则或特征布局变了之后，旧检查点不能接着用。
+
 ## 自然语言顾问
 
 顾问用 DeepSeek 阅读规则文本，并按玩家叙述给出建议。它维护自己的会话，不调用 `src/birmingham`。

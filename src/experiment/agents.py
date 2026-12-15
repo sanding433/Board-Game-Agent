@@ -79,4 +79,11 @@ def build_agent(spec: dict, game_index: int, seat_index: int):
         return RandomAgent(base + game_index * 4 + seat_index)
     if name == "heuristic":
         return HeuristicAgent()
+    if name == "net":
+        from train.agent import NetAgent
+
+        checkpoint = params.get("checkpoint")
+        if not checkpoint:
+            raise ValueError("net 代理需要 params.checkpoint")
+        return NetAgent(checkpoint, params.get("device", "cpu"))
     raise ValueError(f"没有这个基准代理: {name}")

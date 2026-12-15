@@ -18,11 +18,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0", "pytest-mock>=3.14.0"]
+train = ["torch>=2.2", "numpy>=1.26"]
 
 [project.scripts]
 bga = "board_game_agent.cli:app"
 birmingham = "birmingham.cli:main"
 experiment = "experiment.cli:main"
+train = "train.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -46,3 +46,30 @@ py -3.12 -m experiment compare experiments\runs\baseline experiments\runs\other
 ## 和 main 上顾问的关系
 
 `main` 上的 `board_game_agent` 用自然语言给一名玩家建议，不驱动这套规则引擎。批量对局只调用 `src/birmingham`。
+
+## 训练
+
+训练代码在 `src/train`。它不读别人的手牌，也不读牌堆顺序。每一步把当前座位的 `player_view` 编成固定长度的局面，把这一步的每条合法指令编成固定长度的着法。网络给每条着法一个分数，再另给这个座位一个终局价值。
+
+奖励在终局才有。四个人名次不同时，从先到后是 +1、+1/3、−1/3、−1。并列的座位平分这些名次所占的奖励，四个人的奖励加起来是 0。自我对弈用这个奖励减去价值做基线，更新刚才选过的着法。
+
+本机确认链路：
+
+```powershell
+py -3.12 -m pip install -e ".[train]"
+py -3.12 -m train smoke
+```
+
+带 NVIDIA 驱动的 Linux 机器先在仓库根目录执行 `bash scripts/deploy_train.sh`。它会装上训练依赖、确认 PyTorch 看得到 CUDA，并用 GPU 试跑一局。然后：
+
+```bash
+python3 -m train run --device auto --games 8 --iterations 5 --out train/runs/run
+```
+
+检查点是 `checkpoint.pt`。放进实验配置时写成：
+
+```json
+{"name": "net", "params": {"checkpoint": "train/runs/run/checkpoint.pt", "device": "cpu"}}
+```
+
+特征布局记在检查点里。布局或长度和当前代码不一致时，加载会拒绝这个文件。侦查按打出顺序记三张牌，研发按顺序记两项。一次出售只按顺序记下前四笔；煤、铁和修路用的啤酒各记下前两个来源。再往后的差别，着法向量里会并到一起。
