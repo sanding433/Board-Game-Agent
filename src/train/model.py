@@ -83,6 +83,8 @@ def load_checkpoint(path, device: str) -> tuple[PolicyValue, dict]:
     blob = torch.load(path, map_location=device, weights_only=False)
     if blob.get("feature_version") != FEATURE_VERSION:
         raise ValueError("这个检查点的特征布局和当前代码不一致")
+    if blob.get("rules_version") != RULES_VERSION:
+        raise ValueError("这个检查点的规则版本和当前代码不一致")
     if blob.get("state_dim") != STATE_DIM or blob.get("action_dim") != ACTION_DIM:
         raise ValueError("这个检查点的特征长度和当前规则不一致")
     net = PolicyValue(blob["state_dim"], blob["action_dim"], blob["hidden"])

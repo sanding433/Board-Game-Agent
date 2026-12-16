@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from birmingham.data import link_id
 from birmingham.engine import apply, new_game
 from experiment.agents import HeuristicAgent, RandomAgent
 from experiment.env import BirminghamEnv
@@ -12,6 +13,59 @@ from experiment.report import compare_runs, write_report
 from experiment.runner import _seating, load_config, run_config
 from experiment.store import Store
 from experiment.transcript import card_name, format_step
+
+
+def test_one_beer_cannot_be_sold_twice_in_the_same_action():
+    state = new_game(["甲", "乙", "丙", "丁"], seed=1)
+    seat = state["turn_order"][0]
+    state["tiles"] = {
+        "mill-a": _mill("mill-a", seat, "伍斯特", 0),
+        "mill-b": _mill("mill-b", seat, "伯明翰", 0),
+        "beer": {
+            "id": "beer",
+            "owner": seat,
+            "industry": "brewery",
+            "level": 1,
+            "location": "达德利",
+            "slot": 0,
+            "cubes": 1,
+            "flipped": False,
+            "vp": 4,
+            "income": 4,
+            "link": 2,
+            "cost": 5,
+        },
+    }
+    state["links"] = {
+        link_id("canal", "伯明翰", "伍斯特"): seat,
+        link_id("canal", "伯明翰", "牛津"): seat,
+        link_id("canal", "伍斯特", "格洛斯特"): seat,
+    }
+    doubles = [
+        command
+        for command in legal_commands(state)
+        if command["type"] == "sell" and len(command["sales"]) == 2
+    ]
+    assert doubles
+    for command in doubles:
+        apply(state, command)
+
+
+def _mill(tile_id: str, owner: str, location: str, slot: int) -> dict:
+    return {
+        "id": tile_id,
+        "owner": owner,
+        "industry": "cotton",
+        "level": 1,
+        "location": location,
+        "slot": slot,
+        "cubes": 0,
+        "flipped": False,
+        "vp": 5,
+        "income": 5,
+        "link": 1,
+        "cost": 12,
+    }
 
 
 def test_opening_legal_commands_are_stable_and_accepted():
@@ -196,6 +250,103 @@ def test_heuristic_prefers_sell_over_pass():
     agent = HeuristicAgent()
     chosen = agent.choose({}, [{"type": "pass", "card_type": "industry:coal"}, {"type": "sell", "card_type": "industry:coal", "sales": []}])
     assert chosen["type"] == "sell"
+
+
+def test_board_agent_picks_the_coal_closer_to_a_merchant():
+    from experiment.agents import BoardAgent
+
+    agent = BoardAgent()
+    view = {"era": "canal", "money": 17, "you": "p0", "tiles": [], "links": {}}
+    near = {
+        "type": "build",
+        "card_type": "industry:coal",
+        "location_id": "柯尔布鲁德尔",
+        "industry": "coal",
+        "slot": 2,
+    }
+    far = {
+        "type": "build",
+        "card_type": "industry:coal",
+        "location_id": "达德利",
+        "industry": "coal",
+        "slot": 0,
+    }
+    assert agent.choose(view, [far, near]) == near
+    assert agent.choose(view, [far, near]) == agent.choose(view, [near, far])
+
+
+def test_board_agent_links_an_unconnected_coal_mine_instead_of_building_another():
+    from birmingham.data import link_id
+    from experiment.agents import BoardAgent
+
+    agent = BoardAgent()
+    view = {
+        "era": "canal",
+        "money": 17,
+        "you": "p0",
+        "tiles": [
+            {
+                "id": "tile-1",
+                "owner": "p0",
+                "location": "柯尔布鲁德尔",
+                "industry": "coal",
+                "flipped": False,
+                "level": 1,
+            }
+        ],
+        "links": {},
+    }
+    build = {
+        "type": "build",
+        "card_type": "industry:coal",
+        "location_id": "达德利",
+        "industry": "coal",
+        "slot": 0,
+    }
+    link = {
+        "type": "network",
+        "card_type": "industry:coal",
+        "links": [link_id("canal", "柯尔布鲁德尔", "舒兹伯利")],
+    }
+    assert agent.choose(view, [build, link])["type"] == "network"
+
+
+def test_board_agent_sells_a_connected_mill_instead_of_building_coal():
+    from experiment.agents import BoardAgent
+
+    agent = BoardAgent()
+    view = {
+        "era": "canal",
+        "money": 17,
+        "you": "p0",
+        "tiles": [
+            {
+                "id": "tile-1",
+                "owner": "p0",
+                "location": "伯明翰",
+                "industry": "cotton",
+                "flipped": False,
+                "level": 1,
+                "vp": 5,
+                "income": 5,
+            }
+        ],
+        "links": {},
+        "merchants": [{"id": "牛津/0", "city": "牛津", "goods": "cotton", "bonus": "income", "amount": 2}],
+    }
+    build = {
+        "type": "build",
+        "card_type": "location:达德利",
+        "location_id": "达德利",
+        "industry": "coal",
+        "slot": 0,
+    }
+    sell = {
+        "type": "sell",
+        "card_type": "location:伯明翰",
+        "sales": [{"tile_id": "tile-1", "merchant_id": "牛津/0"}],
+    }
+    assert agent.choose(view, [build, sell])["type"] == "sell"
 
 
 def test_random_agent_repeats_with_the_same_seed():

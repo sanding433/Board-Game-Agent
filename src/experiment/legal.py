@@ -475,7 +475,7 @@ def _sell(state: dict, card: str):
         for sales, plans, bonuses, remaining in nodes:
             undo = _replay(state, plans, bonuses)
             try:
-                extensions = _sale_extensions(state, remaining, merchants)
+                extensions = list(_sale_extensions(state, remaining, merchants))
             finally:
                 _restore(state, undo)
             for sale, plan, bonus, rest in extensions:

@@ -1,0 +1,20 @@
+{
+  "name": "seat-heuristic",
+  "description": "四个相同的固定顺序启发式。座位不轮换，种子逐局递增。用来看当前规则下发牌座位和开局先手的差异。",
+  "control": "heuristic",
+  "game": "birmingham",
+  "games": 48,
+  "seed": 1,
+  "seat_rotation": "fixed",
+  "concurrency": 4,
+  "log_level": "warning",
+  "on_error": "record",
+  "timeout_seconds": 30,
+  "max_steps": 800,
+  "agents": [
+    {"name": "heuristic"},
+    {"name": "heuristic"},
+    {"name": "heuristic"},
+    {"name": "heuristic"}
+  ]
+}

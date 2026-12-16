@@ -29,7 +29,7 @@ py -3.12 -m experiment report experiments\runs\baseline
 
 ## 配置
 
-`game` 目前只能是 `birmingham`。`agents` 要有 4 个，`name` 为 `random` 或 `heuristic`。随机代理的 `params.seed` 会加上局号和座位，使每一席的序列可以复现。`concurrency` 默认 1，最大 4。`log_level` 可以是 `debug`、`info`、`warning`。`output` 可以指定结果目录；命令行的 `--run-dir` 优先。`on_error` 省略时按 `record` 处理。
+`game` 目前只能是 `birmingham`。`agents` 要有 4 个，`name` 为 `random`、`heuristic` 或 `board`。`heuristic` 按固定顺序选。`board` 按当前座位看得见的局面给每条合法指令打分，同一局面选法不变。随机代理的 `params.seed` 会加上局号和座位，使每一席的序列可以复现。`concurrency` 默认 1，最大 4。`log_level` 可以是 `debug`、`info`、`warning`。`output` 可以指定结果目录；命令行的 `--run-dir` 优先。`on_error` 省略时按 `record` 处理。
 
 几次实验放在一起看：
 
@@ -72,4 +72,4 @@ python3 -m train run --device auto --games 8 --iterations 5 --out train/runs/run
 {"name": "net", "params": {"checkpoint": "train/runs/run/checkpoint.pt", "device": "cpu"}}
 ```
 
-特征布局记在检查点里。布局或长度和当前代码不一致时，加载会拒绝这个文件。侦查按打出顺序记三张牌，研发按顺序记两项。一次出售只按顺序记下前四笔；煤、铁和修路用的啤酒各记下前两个来源。再往后的差别，着法向量里会并到一起。
+特征布局和规则版本记在检查点里。布局、长度或规则版本和当前代码不一致时，加载会拒绝这个文件。侦查按打出顺序记三张牌，研发按顺序记两项。一次出售只按顺序记下前四笔；煤、铁和修路用的啤酒各记下前两个来源。再往后的差别，着法向量里会并到一起。

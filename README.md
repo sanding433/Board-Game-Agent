@@ -75,7 +75,7 @@ python3 -m train run --device auto --games 8 --iterations 5 --out train/runs/run
 py -3.12 -m train run --device auto --eval 2 --games 4 --iterations 1
 ```
 
-检查点也可以放进实验配置，`name` 为 `net`，`params.checkpoint` 指向该文件。规则或特征布局变了之后，旧检查点不能接着用。
+检查点也可以放进实验配置，`name` 为 `net`，`params.checkpoint` 指向该文件。规则版本、特征布局或长度和当前代码不一致时，加载会拒绝这个文件。桌面上那份 40 局的 `checkpoint.pt` 是旧结算，不能接着训。
 
 ## 自然语言顾问
 

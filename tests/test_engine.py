@@ -5,7 +5,7 @@ import pytest
 from birmingham.cli import format_market, repl
 from birmingham.command import Illegal, parse_command
 from birmingham.data import LINKS, deck_4p, income_level, income_place, link_id
-from birmingham.engine import _candidate_slots, apply, current_seat, new_game
+from birmingham.engine import _candidate_slots, _score_era, apply, current_seat, new_game
 
 
 def test_deck_has_64_cards():
@@ -308,6 +308,66 @@ def test_develop_buys_the_only_iron_from_the_market():
     nxt = apply(state, {"type": "develop", "card_type": card, "industries": ["coal"]})
     assert nxt["players"][seat]["mat"]["coal"][0]["level"] == 2
     assert nxt["players"][seat]["money"] == 15
+
+
+def test_canal_brewery_holds_one_beer_and_rail_brewery_holds_two():
+    state = new_game(["甲", "乙", "丙", "丁"], seed=6)
+    seat = current_seat(state)
+    state["players"][seat]["hand"][0] = "industry:brewery"
+    canal = apply(
+        state,
+        {
+            "type": "build",
+            "card_type": "industry:brewery",
+            "location_id": "坎诺克农场",
+            "industry": "brewery",
+            "slot": 0,
+        },
+    )
+    canal_tile = next(iter(canal["tiles"].values()))
+    assert canal_tile["level"] == 1
+    assert canal_tile["cubes"] == 1
+
+    state["era"] = "rail"
+    state["players"][seat]["mat"]["brewery"] = state["players"][seat]["mat"]["brewery"][2:]
+    rail = apply(
+        state,
+        {
+            "type": "build",
+            "card_type": "industry:brewery",
+            "location_id": "坎诺克农场",
+            "industry": "brewery",
+            "slot": 0,
+        },
+    )
+    rail_tile = next(iter(rail["tiles"].values()))
+    assert rail_tile["level"] == 2
+    assert rail_tile["cubes"] == 2
+
+
+def test_link_scores_flipped_industries_only():
+    state = new_game(["甲", "乙", "丙", "丁"], seed=7)
+    state["links"] = {link_id("canal", "伯明翰", "伍斯特"): "p0"}
+    state["tiles"] = {
+        "flipped": {
+            "owner": "p1",
+            "location": "伍斯特",
+            "flipped": True,
+            "link": 2,
+            "vp": 5,
+        },
+        "face-down": {
+            "owner": "p0",
+            "location": "伯明翰",
+            "flipped": False,
+            "link": 2,
+            "vp": 4,
+        },
+    }
+    _score_era(state)
+    assert state["players"]["p0"]["vp"] == 2
+    assert state["players"]["p1"]["vp"] == 5
+    assert state["links"] == {}
 
 
 def test_repl_accepts_a_typed_json_line(tmp_path):

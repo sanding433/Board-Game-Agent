@@ -95,5 +95,12 @@ def test_checkpoint_updates_on_cpu(tmp_path):
     save_checkpoint(path, net, 3)
     loaded, blob = load_checkpoint(path, "cpu")
     assert blob["iteration"] == 3
+    import torch
+
+    stale = torch.load(path, map_location="cpu", weights_only=False)
+    stale["rules_version"] = "0.0.0"
+    torch.save(stale, path)
+    with pytest.raises(ValueError, match="规则版本"):
+        load_checkpoint(path, "cpu")
     index = select_index(loaded, state, actions, temperature=0, device="cpu", rng=random.Random(0))
     assert 0 <= index < len(actions)

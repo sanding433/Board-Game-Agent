@@ -640,9 +640,7 @@ def _build(state: dict, player: dict, action: dict) -> None:
     state["next_tile"] += 1
     cubes = spec["cubes"]
     if industry == "brewery":
-        cubes = 1 if era == "canal" else spec["cubes"]
-        if era == "rail" and spec["level"] < 4:
-            cubes = 1
+        cubes = 1 if era == "canal" else 2
     tile = {
         "id": tile_id,
         "owner": _seat_of(state, player),
@@ -903,7 +901,11 @@ def _score_era(state: dict) -> None:
         places = {info["a"], info["b"]}
         if info["farm"]:
             places.add(info["farm"])
-        points = sum(tile["link"] for tile in state["tiles"].values() if tile["location"] in places)
+        points = sum(
+            tile["link"]
+            for tile in state["tiles"].values()
+            if tile["flipped"] and tile["location"] in places
+        )
         state["players"][owner]["vp"] += points
     state["links"].clear()
     for tile in state["tiles"].values():

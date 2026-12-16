@@ -1,0 +1,20 @@
+{
+  "name": "board-seat",
+  "description": "四个相同的局面打分代理。座位不轮换，种子逐局递增。用来看 0.1.1 规则下发牌座位和开局先手的差异。",
+  "control": "board",
+  "game": "birmingham",
+  "games": 48,
+  "seed": 1,
+  "seat_rotation": "fixed",
+  "concurrency": 4,
+  "log_level": "warning",
+  "on_error": "record",
+  "timeout_seconds": 30,
+  "max_steps": 800,
+  "agents": [
+    {"name": "board"},
+    {"name": "board"},
+    {"name": "board"},
+    {"name": "board"}
+  ]
+}
